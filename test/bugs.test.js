@@ -59,3 +59,7 @@ test('Alle abmelden, Kopfzeilen, falsche Wege', async () => {
   const r = await hol('/'); for (const k of ['strict-transport-security', 'permissions-policy', 'cross-origin-opener-policy', 'cross-origin-embedder-policy', 'cross-origin-resource-policy', 'x-frame-options']) assert.ok(r.headers.get(k), k); assert.doesNotMatch(r.headers.get('content-security-policy'), /unsafe/);
   assert.equal((await hol('/', { method: 'POST' })).status, 405); assert.equal((await hol('/%E0%A4%A')).status, 404); for (const w of ['/api/gibtsnicht', '/api/panel/meldungen', '/admin/zentrale']) assert.equal((await hol(w)).status, 404, w);
 });
+test('Stand: nur mit geheimem Link, nur Status und Antwort', async () => {
+  const r = await melde({ kontakt: 'geheim@example.org' }), l = r.o.link.split('/').pop(), frag = (links, h = { origin: B, 'x-ayvo': '1' }) => hol('/api/stand', { method: 'POST', headers: { 'content-type': 'application/json', ...h }, body: JSON.stringify({ links }) }); await S.aendere(d => { const m = d.meldungen.find(x => x.nr === r.o.nr); m.status = 'behoben'; m.antwort = 'Ist repariert.'; m.notiz = 'intern'; });
+  const a = await (await frag([l, 'x'.repeat(32), 'kurz', 7])).json(); assert.deepEqual(a.stand, [{ link: l, status: 'behoben', antwort: 'Ist repariert.' }, { link: 'x'.repeat(32), status: 'weg', antwort: '' }]); assert.equal((await frag([l], {})).status, 403); assert.deepEqual((await (await frag('quatsch')).json()).stand, []);
+});

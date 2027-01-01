@@ -25,3 +25,9 @@ Website zum Melden von Fehlern, mit eigenem Admin-Panel (`/admin`).
 
 ## Starten und prüfen
 `npm install`, `npm start` (http://localhost:8099), `npm run check`, `npm test`
+
+## Neu in 1.1 (01.01.2027)
+Ayvo OS sagt Leuten Bescheid, wenn ihr gemeldeter Fehler behoben ist. Dafür gibt es `POST /api/stand` mit `{ "links": ["<geheimer Teil vom Link>"] }`, höchstens 10 auf einmal. Zurück kommen nur Status und die Antwort vom Team, nie Text, Kontakt oder Notizen.
+
+## Ausliefern ohne Dateiliste (seit 1.1.0)
+Die Auslieferung auf Vercel holt den Quellcode als Paket (`bau/holen.mjs`, gleicher Weg wie bei Ayvo OS, siehe dort `werkzeug/packen.py`). In der Dateiliste der Auslieferung stehen darum nur vier Dateien. Maßgeblich ist dieser Ordner.
