@@ -1,7 +1,7 @@
 'use strict';
 /* =====================================================================
    Ayvo Bugs, Server-Logik (lokal über server.js, auf Vercel über api/index.js)
-   Öffentlich:  /  /meldung/<geheimer Link>  POST /api/melden
+   Öffentlich:  /  /meldung/<geheimer Link>  POST /api/melden  POST /api/stand
    Admin:       /admin mit /api/admin/...    (Passwort)
    ===================================================================== */
 const crypto = require('crypto'), S = require('./speicher'), A = require('./auth'), M = require('./meldungen'), H = require('./seiten');
@@ -51,6 +51,14 @@ async function melden(req, res) {
   json(res, 200, { ok: true, nr, link: '/meldung/' + token });
 }
 
+/* ---------- Öffentlich: Wie weit seid ihr? ---------- Ayvo OS fragt damit nach den Meldungen, die dieses Gerät selbst geschickt hat.
+   Nötig ist der geheime Link jeder Meldung. Zurück kommen nur Status und die Antwort vom Team. */
+async function stand(req, res) {
+  eigeneSeite(req); if (A.zuViel('stand' + A.ip(req), 60, 600e3)) throw new Halt(429, 'Zu viele Anfragen. Bitte kurz warten.');
+  const o = alsJson(await rohBody(req, 2e3)), links = (Array.isArray(o.links) ? o.links : []).filter(l => typeof l === 'string' && /^[\w-]{32}$/.test(l)).slice(0, 10), alle = links.length ? (await S.hole()).meldungen : [];
+  json(res, 200, { ok: true, stand: links.map(link => { const m = alle.find(x => x.token === A.sha(link)); return m ? { link, status: m.status, antwort: m.antwort } : { link, status: 'weg', antwort: '' }; }) });
+}
+
 /* ---------- Verwaltung (nur nach der Anmeldung) ---------- */
 async function verwaltung(req, res, weg, body) {
   const W = req.method, notiere = (d, was) => d.log.push({ am: jetzt(), wer: 'admin', was }), finde = (d, id) => d.meldungen.find(m => m.id === id) || (() => { throw new Halt(404, 'Diese Meldung gibt es nicht.'); })();
@@ -94,6 +102,7 @@ async function handle(req, res) {
     if (p === '/admin' && GET) return sende(res, 200, H.admin());
     if (p.startsWith('/api/admin/')) return await admin(req, res, p.slice(11));
     if (p === '/api/melden' && req.method === 'POST') return await melden(req, res);
+    if (p === '/api/stand' && req.method === 'POST') return await stand(req, res);
     if (!GET && req.method !== 'HEAD') throw new Halt(405, 'Das geht hier nicht.');
     if (A.zuViel('lesen' + A.ip(req), 300, 300e3)) throw new Halt(429, 'Zu viele Anfragen. Bitte kurz warten.');
     if (p === '/robots.txt') return sende(res, 200, 'User-agent: *\nDisallow: /admin\nDisallow: /meldung/\n', { 'Content-Type': 'text/plain; charset=utf-8' });
